@@ -1,25 +1,16 @@
 # Supra
 
-**Supra** is a full-stack, from-scratch decoder-only mini-GPT engine in PyTorch paired with a local FastAPI inference/telemetry server and a dark-mode React + Vite developer studio.
+**Supra** is a local, full-stack **AI Engineering Workbench** combining a from-scratch **PyTorch mini-GPT engine** with **RAG from scratch**, a **50-question RAG evaluation suite**, a **custom Model Context Protocol (MCP) server**, and an **actionable local Ollama AI agent** inside a dark-mode React + Vite Studio.
 
 ---
 
 ## Uses of Supra
 
-- **Learn & Experiment with LLM Internals:** Inspect and modify a clean, readable PyTorch Transformer implementation—including causal self-attention, pre-norm residual blocks, weight tying, tokenization, and KV-caching.
-- **Train Custom Small Language Models Locally:** Ingest your own `.txt` or `.pdf` corpora (such as Tiny Shakespeare or custom domain text), tokenize at the character or GPT-2 BPE level, and train checkpoints on CPU or GPU.
-- **Interactive Generation & Sampling Tuning:** Chat with trained checkpoints in Supra Studio's **Playground** while adjusting `temperature`, `top_k`, `max_tokens`, and toggling KV-cache live.
-- **Monitor Training & Benchmark Inference:** Track train/validation loss and perplexity curves in **Telemetry**, and measure real-time KV-cache latency and throughput (`tok/s`) speedups in **Corpus & Bench**.
-
----
-
-## Recent Updates
-
-- **RAG From Scratch (`backend/rag/` + RAG Docs Tab):** Pure Python + NumPy cosine-similarity vector store and BM25 hybrid retriever (zero LangChain/LlamaIndex), PDF/TXT/MD upload, and grounded local Ollama answers with inline `[1]` citations.
-- **50-Question RAG Evals (`backend/evals/` + RAG Evals Tab):** Built-in 5-domain Computer Science corpus + 50-question golden test suite scoring **Recall@k**, **MRR**, **Context Keyword Coverage**, **p50/p95 Latency**, and optional Ollama **Answer Accuracy** with persisted run history.
-- **Custom MCP Server (`mcp_server/`):** Spec-compliant JSON-RPC 2.0 Model Context Protocol server over `stdio` (`python -m mcp_server.server`) exposing 8 sandboxed tools (`rag_*`, `repo_*`, `github_*`) for Supra, Claude Desktop, or Cursor.
-- **Actionable AI Agent (`backend/agent/` + AI Agent Tab):** Multi-step ReAct tool-calling agent powered by local Ollama + Supra's MCP tools that reads GitHub issues, inspects repo files, runs RAG evals, and proposes concrete fixes with full step-by-step traces.
-- **Ice-Blue Supra Brand Identity & Launcher:** Custom frosted-crystal diamond **S + smile** SVG logo & favicon (`frontend/public/favicon.svg`) plus one-click Windows launcher (`run.bat`).
+- **RAG From Scratch (No Framework Shortcuts):** Upload `.pdf`, `.txt`, `.md`, or source files, chunk them with a custom sliding-window chunker, index them with a pure NumPy cosine-similarity + BM25 hybrid retriever, and get grounded answers from local **Ollama** with inline `[1]` citations.
+- **Quantitative RAG Evals (50-Question Benchmark):** Score retrieval and generation quality across 5 Computer Science domains (`DSA`, `OS`, `DBMS`, `Networks`, `AI & Supra`) using **Recall@k**, **MRR**, **Context Keyword Coverage**, **p50/p95 Latency**, and optional Ollama **Answer Accuracy** with persisted run history.
+- **Custom MCP Server (`mcp_server/`):** Expose Supra's RAG, Eval, sandboxed codebase, and GitHub issue tools over JSON-RPC 2.0 `stdio` so **Supra**, **Claude Desktop**, **Cursor**, or any MCP client can invoke them directly.
+- **Actionable AI Agent:** Run multi-step ReAct tool-calling workflows powered by local Ollama + MCP tools (e.g., reading GitHub issues on `shelby-io1/Supra`, inspecting repo files, running evals, and proposing concrete code fixes with live step-by-step traces).
+- **Learn & Train From-Scratch Transformers (`supra/`):** Inspect, train, and benchmark a clean decoder-only GPT model in PyTorch with causal self-attention, pre-norm residual blocks, weight tying, and KV-caching (`tok/s` & latency telemetry).
 
 ---
 
@@ -27,22 +18,42 @@
 
 ```text
 Supra/
-├── data/
-│   ├── ingest_pdf.py          # Extract & clean UTF-8 text from PDF corpora via pypdf
-│   └── prepare.py             # Character-level (or optional GPT-2 BPE) tokenization -> train.bin / val.bin / meta.pkl
-├── supra/
-│   ├── config.py              # SupraConfig dataclass + debug & baseline presets
-│   ├── attention.py           # Multi-head CausalSelfAttention with KV-cache & benchmark helper
-│   ├── model.py               # Pre-Norm Transformer Block, SupraGPT, weight tying, generate()
-│   └── metrics.py             # Perplexity, FLOPs/step estimator, throughput tracker
-├── train.py                   # AdamW + linear warmup + cosine LR decay + grad clipping -> runs/<run_id>/
-├── sample.py                  # CLI text generator & KV-cache benchmark runner
-├── tests/
-│   └── test_shapes_and_mask.py# Unit tests: shapes, causal invariance, step-0 ln(V) loss, 1-batch overfit, KV equivalence
 ├── backend/
-│   └── app.py                 # FastAPI server (/health, /runs, /runs/{id}/metrics, /generate, /benchmark, /corpus/*)
-├── frontend/                  # Dark-mode React + Vite + TypeScript studio (with custom ice-blue SVG logo & favicon)
-├── run.bat                    # One-click Windows launcher (prepares data, starts backend + frontend, opens browser)
+│   ├── app.py                     # FastAPI server (/health, /runs, /generate, /benchmark, /corpus/*, /ollama/*, /rag/*, /evals/*, /mcp/*, /agent/*)
+│   ├── ollama_client.py           # Zero-dependency HTTP client for local Ollama (/api/tags, /api/embed, /api/chat)
+│   ├── rag/
+│   │   ├── chunker.py             # PDF/TXT/MD text extraction & paragraph-aware sliding-window chunker
+│   │   ├── store.py               # Persistent NumPy L2-normalized cosine vector store + BM25 hybrid ranker
+│   │   └── pipeline.py            # End-to-end ingestion, retrieval, and grounded Ollama citation prompting
+│   ├── evals/
+│   │   ├── cs_eval_dataset.py     # Built-in 5-doc CS reference corpus + 50 golden evaluation questions
+│   │   └── runner.py              # Automated Recall@k, MRR, keyword coverage, latency, and answer accuracy runner
+│   └── agent/
+│       └── runner.py              # Bounded ReAct tool-calling AI agent over Supra's MCP tool registry
+├── mcp_server/
+│   ├── server.py                  # Spec-compliant JSON-RPC 2.0 MCP server over stdio (python -m mcp_server.server)
+│   ├── tools.py                   # 8 sandboxed MCP tools (rag_*, repo_*, github_*)
+│   └── claude_desktop_config.example.json
+├── supra/
+│   ├── config.py                  # SupraConfig dataclass + debug & baseline presets
+│   ├── attention.py               # Multi-head CausalSelfAttention with KV-cache & benchmark helper
+│   ├── model.py                   # Pre-Norm Transformer Block, SupraGPT, weight tying, generate()
+│   └── metrics.py                 # Perplexity, FLOPs/step estimator, throughput tracker
+├── data/
+│   ├── ingest_pdf.py              # Extract & clean UTF-8 text from PDF corpora via pypdf
+│   └── prepare.py                 # Character-level (or optional GPT-2 BPE) tokenization -> train.bin / val.bin / meta.pkl
+├── frontend/                      # Dark-mode React + Vite + TypeScript Studio
+│   ├── public/favicon.svg         # Custom ice-blue Supra shield favicon
+│   └── src/components/            # PlaygroundView, RagView, EvalsView, AgentView, TelemetryView, CorpusBenchView
+├── tests/
+│   ├── test_shapes_and_mask.py    # PyTorch Transformer shapes, causal mask, step-0 loss, overfit, KV equivalence
+│   ├── test_rag_scratch.py        # Chunker, NumPy cosine store, BM25, persistence & deletion tests
+│   ├── test_rag_evals.py          # 50-question golden set & retrieval benchmark tests
+│   ├── test_mcp_server.py         # MCP JSON-RPC protocol, tools/list, tools/call & path-sandbox tests
+│   └── test_agent.py              # Multi-step ReAct agent tool loop tests
+├── train.py                       # AdamW + linear warmup + cosine LR decay + grad clipping -> runs/<run_id>/
+├── sample.py                      # CLI text generator & KV-cache benchmark runner
+├── run.bat                        # One-click Windows launcher (prepares data, starts backend + frontend, opens browser)
 ├── requirements.txt
 └── pyproject.toml
 ```
@@ -51,17 +62,19 @@ Supra/
 
 ## Architecture Overview
 
-- **Model Core (`supra/`):**
-  - **Pre-Norm Decoder Blocks:** `x = x + Attn(LN(x))` followed by `x = x + MLP(LN(x))` with GELU activation (`4 * n_embd` hidden dim) and weight-tied token embeddings (`wte.weight = lm_head.weight`).
-  - **Causal Self-Attention + KV Cache:** Explicit scaled dot-product attention with lower-triangular causal masking. During autoregressive generation, `past_k` and `past_v` tensors are cached per layer so each decode step computes attention for only the newly generated token instead of re-encoding the full context.
-  - **Presets:**
-    - `debug`: 2 layers, 4 heads, 128 dim, block size 128 (~410K params) — fast CPU training & verification.
-    - `baseline`: 6 layers, 6 heads, 384 dim, block size 256 (~10.7M params) — standard Tiny Shakespeare setup.
-- **Training (`train.py`):**
-  - Decoupled AdamW (weight decay on 2D+ tensors only), linear warmup + cosine LR decay, gradient L2 clipping, periodic train/val evaluation, and artifact logging to `runs/<run_id>/` (`best.pt`, `run_config.json`, `metrics.jsonl`).
-- **Studio (`backend/` + `frontend/`):**
-  - Local FastAPI server serving checkpoints, parsed `metrics.jsonl` series, corpus preparation, text generation with latency/throughput telemetry, and KV-cache benchmarking.
-  - Dark slate React + Vite UI with **Playground**, **Training Telemetry**, and **Corpus & Bench** views.
+- **From-Scratch RAG + Ollama (`backend/rag/` + `backend/ollama_client.py`):**
+  - Custom sliding-window chunking, L2-normalized NumPy dot-product cosine similarity (`embeddings.npy`), and pure-Python BM25 lexical scoring fused into **Hybrid Retrieval** (no LangChain, LlamaIndex, or external vector DB).
+- **50-Question RAG Evals (`backend/evals/`):**
+  - Evaluates `hybrid`, `dense`, and `bm25` retrieval across 50 CS questions, logging `Recall@k`, `MRR`, `Context Keyword Recall`, `p50/p95 ms`, and optional Ollama `Answer Accuracy` + `Citation Rate` to `data/rag_evals/history.jsonl`.
+- **Custom MCP Server (`mcp_server/`):**
+  - Implements MCP `2024-11-05` (`initialize`, `ping`, `tools/list`, `tools/call`) exposing `rag_list_documents`, `rag_search`, `rag_run_eval`, `repo_list_files`, `repo_read_file`, `repo_search_code`, `github_list_issues`, and `github_get_issue`.
+- **Actionable AI Agent (`backend/agent/`):**
+  - Runs a bounded ReAct loop powered by local Ollama, invoking MCP tools step-by-step and returning a full execution trace (`Thought -> Tool Call -> Observation -> Final Answer`).
+- **PyTorch Mini-GPT Core (`supra/` + `train.py`):**
+  - Pre-Norm decoder blocks (`x = x + Attn(LN(x))`, `x = x + MLP(LN(x))`), GELU activation, weight-tied embeddings, and per-layer KV-caching.
+  - Presets: `debug` (~410K params for fast CPU runs) and `baseline` (~10.7M params for GPU runs).
+- **Supra Studio (`frontend/`):**
+  - Dark-mode React + Vite UI with **New chat (Playground)**, **RAG Docs**, **RAG Evals**, **AI Agent**, **Telemetry**, and **Corpus & Bench** views.
 
 ---
 
@@ -89,52 +102,25 @@ npm install
 cd ..
 ```
 
----
+### 3. Local Ollama (For RAG Answers, Generation Evals & AI Agent)
 
-## Dataset Preparation (PDF-to-TXT Note)
-
-If your Tiny Shakespeare corpus was saved from a browser as a PDF (such as `tinyshakespeare_input.pdf`), it contains binary PDF streams and per-page browser print headers/footers (timestamps, raw GitHub URLs, and `1/580` page counters).
-
-Convert it to a clean UTF-8 plain-text corpus first:
+Install [Ollama](https://ollama.com/) and pull a local chat model + embedding model:
 
 ```bash
-python data/ingest_pdf.py --pdf tinyshakespeare_input.pdf --output data/input.txt
+ollama pull llama3.2
+ollama pull nomic-embed-text
 ```
 
-Then tokenize and split 90/10 into `data/train.bin`, `data/val.bin`, and `data/meta.pkl`:
-
-```bash
-# Character-level tokenization (default, vocab_size = 65)
-python data/prepare.py --input data/input.txt
-
-# Optional GPT-2 BPE tokenization (requires tiktoken)
-python data/prepare.py --input data/input.txt --bpe
-```
+*(Optional)* Set `GITHUB_TOKEN` in your environment if you want higher GitHub API rate limits for `github_list_issues` / `github_get_issue`.
 
 ---
 
 ## Exact Run Commands
 
-### Run Unit Tests
+### Run All Unit Tests (12 Tests)
 
 ```bash
-pytest -v
-```
-
-### Train a Model
-
-```bash
-# Fast CPU debug run
-python train.py --preset debug --max-steps 200 --batch-size 32 --eval-interval 25 --run-id debug-v1
-
-# Full baseline run (GPU recommended)
-python train.py --preset baseline --max-steps 3000 --batch-size 64 --eval-interval 100 --run-id baseline-v1
-```
-
-### Sample & Benchmark from CLI
-
-```bash
-python sample.py --ckpt runs/debug-v1/best.pt --prompt "ROMEO:`n" --max-tokens 200 --temperature 0.8 --top-k 40 --benchmark-kv
+python -m pytest -v
 ```
 
 ### One-Click Launch (Windows)
@@ -145,17 +131,37 @@ run.bat
 
 Starts both the FastAPI backend (`http://127.0.0.1:8000`) and React + Vite Studio (`http://localhost:5173`) and opens your browser automatically.
 
-### Start the FastAPI Backend (Manual)
+### Start Backend & Frontend Manually
 
 ```bash
+# Terminal 1 — FastAPI backend
 uvicorn backend.app:app --reload --host 127.0.0.1 --port 8000
-```
 
-### Start the React + Vite Frontend Studio
-
-```bash
+# Terminal 2 — React + Vite Studio
 cd frontend
 npm run dev
 ```
 
 Open `http://localhost:5173` in your browser.
+
+### Run the Custom MCP Server (`stdio`)
+
+```bash
+python -m mcp_server.server
+```
+
+To connect Supra's MCP server to **Claude Desktop** or **Cursor**, copy the config from `mcp_server/claude_desktop_config.example.json`.
+
+### Dataset Prep, Training & CLI Sampling (PyTorch Mini-GPT)
+
+```bash
+# Prepare Tiny Shakespeare corpus
+python data/ingest_pdf.py --pdf tinyshakespeare_input.pdf --output data/input.txt
+python data/prepare.py --input data/input.txt          # char-level (add --bpe for GPT-2 BPE)
+
+# Train a checkpoint
+python train.py --preset debug --max-steps 200 --batch-size 32 --eval-interval 25 --run-id debug-v1
+
+# Sample & benchmark KV-cache from CLI
+python sample.py --ckpt runs/debug-v1/best.pt --prompt "ROMEO:`n" --max-tokens 200 --temperature 0.8 --top-k 40 --benchmark-kv
+```
