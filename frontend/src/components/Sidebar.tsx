@@ -11,12 +11,21 @@ import {
   PanelLeft,
   PenSquare,
   Search,
+  Server,
   Settings,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import type { RunSummary } from "../types";
 
-export type NavTab = "playground" | "rag" | "evals" | "agent" | "telemetry" | "corpus";
+export type NavTab =
+  | "playground"
+  | "rag"
+  | "evals"
+  | "mcp"
+  | "agent"
+  | "telemetry"
+  | "corpus";
 
 export interface ChatSession {
   id: string;
@@ -27,6 +36,8 @@ export interface ChatSession {
 
 interface SidebarProps {
   collapsed: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
   onToggleCollapse: () => void;
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
@@ -123,6 +134,8 @@ export function SupraSparkIcon({ size = 24 }: { size?: number }) {
 
 export function Sidebar({
   collapsed,
+  mobileOpen,
+  onCloseMobile,
   onToggleCollapse,
   activeTab,
   onSelectTab,
@@ -135,113 +148,169 @@ export function Sidebar({
   onSelectSession,
   onToggleTuning,
 }: SidebarProps) {
+  function pickTab(tab: NavTab) {
+    onSelectTab(tab);
+    onCloseMobile();
+  }
+
   return (
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-      {/* Brand + Collapse Header */}
-      <div className="sidebar-top">
-        {!collapsed && (
-          <div className="sidebar-brand" onClick={onNewChat}>
-            <SupraSparkIcon size={25} />
-            <span>Supra</span>
-          </div>
-        )}
-        <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+    <>
+      {mobileOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+      <aside
+        className={`sidebar ${collapsed ? "collapsed" : ""} ${
+          mobileOpen ? "mobile-open" : ""
+        }`}
+      >
+        {/* Brand + Collapse Header */}
+        <div className="sidebar-top">
           {!collapsed && (
+            <div
+              className="sidebar-brand"
+              onClick={() => {
+                onNewChat();
+                onCloseMobile();
+              }}
+            >
+              <SupraSparkIcon size={25} />
+              <span>Supra</span>
+            </div>
+          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
+            {!collapsed && (
+              <button
+                type="button"
+                className="icon-btn"
+                title="Corpus & Search"
+                onClick={() => pickTab("corpus")}
+              >
+                <Search size={16} />
+              </button>
+            )}
             <button
               type="button"
-              className="icon-btn"
-              title="Corpus & Search"
-              onClick={() => onSelectTab("corpus")}
+              className="icon-btn desktop-only-btn"
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={onToggleCollapse}
             >
-              <Search size={16} />
+              <PanelLeft size={16} />
             </button>
-          )}
+            <button
+              type="button"
+              className="icon-btn mobile-only-btn"
+              title="Close menu"
+              onClick={onCloseMobile}
+            >
+              <X size={17} />
+            </button>
+          </div>
+        </div>
+
+        {/* Primary Navigation */}
+        <nav className="sidebar-nav">
           <button
             type="button"
-            className="icon-btn"
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={onToggleCollapse}
+            className={`nav-item ${activeTab === "playground" ? "active" : ""}`}
+            onClick={() => {
+              onNewChat();
+              onCloseMobile();
+            }}
+            title="New chat"
           >
-            <PanelLeft size={16} />
+            <PenSquare size={16} />
+            {!collapsed && <span>New chat</span>}
           </button>
-        </div>
-      </div>
 
-      {/* Primary Navigation */}
-      <nav className="sidebar-nav">
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "playground" ? "active" : ""}`}
-          onClick={onNewChat}
-          title="New chat"
-        >
-          <PenSquare size={16} />
-          {!collapsed && <span>New chat</span>}
-        </button>
+          {!collapsed && (
+            <div className="sidebar-group-title" style={{ marginTop: 8 }}>
+              <span>AI Studio</span>
+            </div>
+          )}
 
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "rag" ? "active" : ""}`}
-          onClick={() => onSelectTab("rag")}
-          title="RAG From Scratch (Ollama)"
-        >
-          <BookOpen size={16} />
-          {!collapsed && <span>RAG Docs</span>}
-        </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "rag" ? "active" : ""}`}
+            onClick={() => pickTab("rag")}
+            title="RAG From Scratch (Ollama)"
+          >
+            <BookOpen size={16} />
+            {!collapsed && <span>RAG Docs</span>}
+          </button>
 
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "evals" ? "active" : ""}`}
-          onClick={() => onSelectTab("evals")}
-          title="50-Question RAG Evals"
-        >
-          <ClipboardCheck size={16} />
-          {!collapsed && <span>RAG Evals</span>}
-        </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "evals" ? "active" : ""}`}
+            onClick={() => pickTab("evals")}
+            title="50-Question RAG Evals"
+          >
+            <ClipboardCheck size={16} />
+            {!collapsed && <span>RAG Evals</span>}
+          </button>
 
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "agent" ? "active" : ""}`}
-          onClick={() => onSelectTab("agent")}
-          title="Actionable AI Agent & MCP Tools"
-        >
-          <Bot size={16} />
-          {!collapsed && <span>AI Agent</span>}
-        </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "mcp" ? "active" : ""}`}
+            onClick={() => pickTab("mcp")}
+            title="Custom MCP Server"
+          >
+            <Server size={16} />
+            {!collapsed && <span>MCP Server</span>}
+          </button>
 
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "telemetry" ? "active" : ""}`}
-          onClick={() => onSelectTab("telemetry")}
-          title="Training Telemetry"
-        >
-          <Activity size={16} />
-          {!collapsed && <span>Telemetry</span>}
-        </button>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "agent" ? "active" : ""}`}
+            onClick={() => pickTab("agent")}
+            title="Actionable AI Agent"
+          >
+            <Bot size={16} />
+            {!collapsed && <span>AI Agent</span>}
+          </button>
 
-        <button
-          type="button"
-          className={`nav-item ${activeTab === "corpus" ? "active" : ""}`}
-          onClick={() => onSelectTab("corpus")}
-          title="Corpus & KV Benchmark"
-        >
-          <Database size={16} />
-          {!collapsed && <span>Corpus &amp; Bench</span>}
-        </button>
+          {!collapsed && (
+            <div className="sidebar-group-title" style={{ marginTop: 8 }}>
+              <span>Mini-GPT Lab</span>
+            </div>
+          )}
 
-        <button
-          type="button"
-          className="nav-item"
-          onClick={() => {
-            onSelectTab("playground");
-            onToggleTuning();
-          }}
-          title="Sampling Controls"
-        >
-          <SlidersHorizontal size={16} />
-          {!collapsed && <span>Customise</span>}
-        </button>
-      </nav>
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "telemetry" ? "active" : ""}`}
+            onClick={() => pickTab("telemetry")}
+            title="Training Telemetry"
+          >
+            <Activity size={16} />
+            {!collapsed && <span>Telemetry</span>}
+          </button>
+
+          <button
+            type="button"
+            className={`nav-item ${activeTab === "corpus" ? "active" : ""}`}
+            onClick={() => pickTab("corpus")}
+            title="Corpus & KV Benchmark"
+          >
+            <Database size={16} />
+            {!collapsed && <span>Corpus &amp; Bench</span>}
+          </button>
+
+          <button
+            type="button"
+            className="nav-item"
+            onClick={() => {
+              pickTab("playground");
+              onToggleTuning();
+            }}
+            title="Sampling Controls"
+          >
+            <SlidersHorizontal size={16} />
+            {!collapsed && <span>Customise</span>}
+          </button>
+        </nav>
 
       {/* Scrollable Sections: Checkpoints & Recent Chats */}
       {!collapsed && (
@@ -339,7 +408,7 @@ export function Sidebar({
             className="icon-btn"
             title="Sampling & Engine Settings"
             onClick={() => {
-              onSelectTab("playground");
+              pickTab("playground");
               onToggleTuning();
             }}
           >
@@ -348,5 +417,6 @@ export function Sidebar({
         )}
       </div>
     </aside>
+    </>
   );
 }

@@ -1,14 +1,37 @@
 import { useCallback, useEffect, useState } from "react";
-import { Cpu, Gauge, RefreshCw, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  Bot,
+  ClipboardCheck,
+  Cpu,
+  Gauge,
+  Menu,
+  RefreshCw,
+  Server,
+  Sparkles,
+} from "lucide-react";
 import { api } from "./api";
 import { AgentView } from "./components/AgentView";
 import { CorpusBenchView } from "./components/CorpusBenchView";
 import { EvalsView } from "./components/EvalsView";
+import { McpView } from "./components/McpView";
 import { PlaygroundView, type ChatTurn } from "./components/PlaygroundView";
 import { RagView } from "./components/RagView";
-import { Sidebar, type ChatSession, type NavTab } from "./components/Sidebar";
+import {
+  Sidebar,
+  SupraSparkIcon,
+  type ChatSession,
+  type NavTab,
+} from "./components/Sidebar";
 import { TelemetryView } from "./components/TelemetryView";
 import type { CorpusStatus, HealthStatus, RunSummary } from "./types";
+
+const PHASE_TABS: { id: NavTab; label: string; shortLabel: string; icon: "rag" | "evals" | "mcp" | "agent" }[] = [
+  { id: "rag", label: "RAG Docs", shortLabel: "RAG", icon: "rag" },
+  { id: "evals", label: "RAG Evals", shortLabel: "Evals", icon: "evals" },
+  { id: "mcp", label: "MCP Server", shortLabel: "MCP", icon: "mcp" },
+  { id: "agent", label: "AI Agent", shortLabel: "Agent", icon: "agent" },
+];
 
 interface StoredSession extends ChatSession {
   turns: ChatTurn[];
@@ -28,6 +51,7 @@ function loadSessions(): StoredSession[] {
 
 export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>("playground");
   const [showTuning, setShowTuning] = useState(false);
 
@@ -114,6 +138,8 @@ export default function App() {
     <div className="studio-layout">
       <Sidebar
         collapsed={sidebarCollapsed}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -123,16 +149,38 @@ export default function App() {
         onSelectRun={setSelectedRunId}
         sessions={sessions}
         activeSessionId={activeSessionId}
-        onSelectSession={(id) => setActiveSessionId(id)}
+        onSelectSession={(id) => {
+          setActiveSessionId(id);
+          setMobileMenuOpen(false);
+        }}
         onToggleTuning={() => setShowTuning((v) => !v)}
       />
 
       <div className="main-canvas">
-        {/* Top-Right Gemini-Style Utility Bar */}
+        {/* Top Utility Bar */}
         <header className="canvas-topbar">
           <div className="topbar-left">
+            <button
+              type="button"
+              className="icon-btn mobile-only-btn"
+              onClick={() => setMobileMenuOpen(true)}
+              title="Open menu"
+              aria-label="Open navigation menu"
+            >
+              <Menu size={19} />
+            </button>
+            <div
+              className="mobile-brand"
+              onClick={() => {
+                handleNewChat();
+                setMobileMenuOpen(false);
+              }}
+            >
+              <SupraSparkIcon size={22} />
+              <span>Supra</span>
+            </div>
             {apiError && (
-              <span className="badge err">
+              <span className="badge err api-offline-pill">
                 API Offline · run uvicorn backend.app:app --port 8000
               </span>
             )}
@@ -147,7 +195,7 @@ export default function App() {
             >
               <span className={`status-dot ${apiError ? "offline" : ""}`} />
               <Cpu size={14} />
-              <span>{health ? health.device.toUpperCase() : "LOCAL"}</span>
+              <span className="hide-xs">{health ? health.device.toUpperCase() : "LOCAL"}</span>
             </button>
 
             <button
@@ -157,7 +205,7 @@ export default function App() {
               title="Open KV-Cache Benchmark & Corpus Prep"
             >
               <Sparkles size={14} />
-              <span>KV Bench</span>
+              <span className="hide-xs">KV Bench</span>
             </button>
 
             <button
@@ -171,6 +219,28 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        {/* Responsive 4-Phase Section Tabs */}
+        <nav className="phase-tabs-bar" aria-label="AI Engineering Phases">
+          {PHASE_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                className={`phase-tab-pill ${isActive ? "active" : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.icon === "rag" && <BookOpen size={14} />}
+                {tab.icon === "evals" && <ClipboardCheck size={14} />}
+                {tab.icon === "mcp" && <Server size={14} />}
+                {tab.icon === "agent" && <Bot size={14} />}
+                <span className="phase-label-full">{tab.label}</span>
+                <span className="phase-label-short">{tab.shortLabel}</span>
+              </button>
+            );
+          })}
+        </nav>
 
         {/* Active View */}
         {activeTab === "playground" && (
@@ -199,6 +269,14 @@ export default function App() {
           <div className="view-scroll">
             <div className="view-container">
               <EvalsView />
+            </div>
+          </div>
+        )}
+
+        {activeTab === "mcp" && (
+          <div className="view-scroll">
+            <div className="view-container">
+              <McpView />
             </div>
           </div>
         )}
