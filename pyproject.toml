@@ -1,0 +1,10 @@
+[project]
+name = "supra"
+version = "0.1.0"
+description = "From-scratch decoder-only mini GPT engine in PyTorch with FastAPI backend and React studio."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
