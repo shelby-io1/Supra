@@ -9,6 +9,8 @@ frontend/dist/
 data/*.bin
 data/*.pkl
 data/input.txt
+data/rag_index/
+data/rag_evals/
 runs/
 *.pt
 .DS_Store

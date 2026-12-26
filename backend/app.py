@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import pickle
 import time
@@ -13,8 +14,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from backend.agent import SupraAgent
+from backend.evals import RAGEvalRunner
+from backend.ollama_client import OllamaError, ollama_status
+from backend.rag import RAGPipeline
 from data.ingest_pdf import ingest_pdf
 from data.prepare import prepare_dataset
+from mcp_server.tools import SupraToolRegistry, ToolError
 from supra.attention import benchmark_kv_cache
 from supra.config import SupraConfig
 from supra.model import SupraGPT
@@ -22,7 +28,13 @@ from supra.model import SupraGPT
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 RUNS_DIR = REPO_ROOT / "runs"
+RAG_INDEX_DIR = DATA_DIR / "rag_index"
+RAG_EVAL_DIR = DATA_DIR / "rag_evals"
 DEFAULT_PDF = REPO_ROOT / "tinyshakespeare_input.pdf"
+RAG = RAGPipeline(index_dir=RAG_INDEX_DIR)
+EVAL_RUNNER = RAGEvalRunner(rag=RAG, eval_dir=RAG_EVAL_DIR)
+MCP_REGISTRY = SupraToolRegistry(repo_root=REPO_ROOT, rag=RAG, eval_runner=EVAL_RUNNER)
+AGENT = SupraAgent(registry=MCP_REGISTRY)
 
 
 def resolve_device() -> torch.device:
@@ -368,3 +380,209 @@ def corpus_prepare(req: CorpusPrepareRequest) -> Dict[str, Any]:
         "val_tokens": meta["val_tokens"],
         "corpus": _build_corpus_status(),
     }
+
+
+# ===== From-Scratch RAG + Local Ollama Endpoints =====
+
+
+class RagIngestRequest(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=256)
+    content_text: Optional[str] = Field(default=None, description="Plain text or markdown content.")
+    content_base64: Optional[str] = Field(default=None, description="Base64-encoded file bytes (e.g. PDF).")
+    chunk_size: int = Field(default=500, ge=100, le=2000)
+    chunk_overlap: int = Field(default=80, ge=0, le=400)
+    embed_model: Optional[str] = Field(default="nomic-embed-text")
+
+
+class RagSearchRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=2000)
+    top_k: int = Field(default=4, ge=1, le=20)
+    mode: str = Field(default="hybrid", pattern="^(hybrid|dense|bm25)$")
+    embed_model: Optional[str] = Field(default=None)
+
+
+class RagQueryRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=4000)
+    chat_model: str = Field(default="llama3.2", min_length=1, max_length=128)
+    embed_model: Optional[str] = Field(default=None)
+    top_k: int = Field(default=4, ge=1, le=12)
+    mode: str = Field(default="hybrid", pattern="^(hybrid|dense|bm25)$")
+    temperature: float = Field(default=0.2, ge=0.0, le=2.0)
+    history: List[Dict[str, str]] = Field(default_factory=list)
+
+
+@app.get("/ollama/status")
+def get_ollama_status() -> Dict[str, Any]:
+    return ollama_status()
+
+
+@app.get("/rag/documents")
+def rag_list_documents() -> Dict[str, Any]:
+    return RAG.status()
+
+
+@app.post("/rag/ingest")
+def rag_ingest_document(req: RagIngestRequest) -> Dict[str, Any]:
+    if not req.content_text and not req.content_base64:
+        raise HTTPException(status_code=400, detail="Provide either content_text or content_base64.")
+    try:
+        if req.content_base64:
+            raw = base64.b64decode(req.content_base64)
+            return RAG.ingest_bytes(
+                filename=req.filename,
+                raw_bytes=raw,
+                chunk_size=req.chunk_size,
+                chunk_overlap=req.chunk_overlap,
+                embed_model=req.embed_model,
+            )
+        return RAG.ingest_text(
+            filename=req.filename,
+            text=req.content_text or "",
+            chunk_size=req.chunk_size,
+            chunk_overlap=req.chunk_overlap,
+            embed_model=req.embed_model,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Ingestion failed: {exc}") from exc
+
+
+@app.delete("/rag/documents/{doc_id}")
+def rag_delete_document(doc_id: str) -> Dict[str, Any]:
+    deleted = RAG.delete_document(doc_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Document '{doc_id}' not found.")
+    return {"deleted": doc_id, "index": RAG.status()}
+
+
+@app.post("/rag/search")
+def rag_search(req: RagSearchRequest) -> Dict[str, Any]:
+    return RAG.retrieve(
+        query=req.query,
+        top_k=req.top_k,
+        mode=req.mode,
+        embed_model=req.embed_model,
+    )
+
+
+@app.post("/rag/query")
+def rag_query(req: RagQueryRequest) -> Dict[str, Any]:
+    try:
+        return RAG.query(
+            question=req.question,
+            chat_model=req.chat_model,
+            embed_model=req.embed_model,
+            top_k=req.top_k,
+            mode=req.mode,
+            temperature=req.temperature,
+            history=req.history,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OllamaError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+# ===== 50-Question RAG Evaluation Suite Endpoints =====
+
+
+class EvalSeedRequest(BaseModel):
+    chunk_size: int = Field(default=380, ge=150, le=1500)
+    chunk_overlap: int = Field(default=60, ge=0, le=300)
+    embed_model: Optional[str] = Field(default="nomic-embed-text")
+
+
+class EvalRunRequest(BaseModel):
+    top_k: int = Field(default=4, ge=1, le=12)
+    mode: str = Field(default="hybrid", pattern="^(hybrid|dense|bm25)$")
+    limit: int = Field(default=50, ge=1, le=50)
+    evaluate_generation: bool = Field(default=False)
+    chat_model: str = Field(default="llama3.2", min_length=1, max_length=128)
+    embed_model: Optional[str] = Field(default=None)
+
+
+@app.get("/evals/dataset")
+def evals_dataset() -> Dict[str, Any]:
+    return EVAL_RUNNER.dataset_info()
+
+
+@app.post("/evals/seed")
+def evals_seed(req: EvalSeedRequest) -> Dict[str, Any]:
+    return EVAL_RUNNER.seed_cs_corpus(
+        chunk_size=req.chunk_size,
+        chunk_overlap=req.chunk_overlap,
+        embed_model=req.embed_model,
+    )
+
+
+@app.post("/evals/run")
+def evals_run(req: EvalRunRequest) -> Dict[str, Any]:
+    try:
+        return EVAL_RUNNER.run(
+            top_k=req.top_k,
+            mode=req.mode,
+            limit=req.limit,
+            evaluate_generation=req.evaluate_generation,
+            chat_model=req.chat_model,
+            embed_model=req.embed_model,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/evals/history")
+def evals_history() -> Dict[str, Any]:
+    return {"runs": EVAL_RUNNER.load_history(limit=25)}
+
+
+# ===== Custom MCP Server Tool Bridge =====
+
+
+class McpCallRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=128)
+    arguments: Dict[str, Any] = Field(default_factory=dict)
+
+
+@app.get("/mcp/tools")
+def mcp_list_tools() -> Dict[str, Any]:
+    return {
+        "server": "supra-mcp-server",
+        "protocol_version": "2024-11-05",
+        "stdio_command": "python -m mcp_server.server",
+        "tools": MCP_REGISTRY.list_tools(),
+    }
+
+
+@app.post("/mcp/call")
+def mcp_call_tool(req: McpCallRequest) -> Dict[str, Any]:
+    try:
+        output = MCP_REGISTRY.call_tool(req.name, req.arguments)
+        return {"tool": req.name, "ok": True, "result": output}
+    except ToolError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# ===== Actionable AI Agent Endpoint =====
+
+
+class AgentRunRequest(BaseModel):
+    task: str = Field(..., min_length=1, max_length=4000)
+    chat_model: str = Field(default="llama3.2", min_length=1, max_length=128)
+    max_steps: int = Field(default=6, ge=1, le=10)
+    temperature: float = Field(default=0.1, ge=0.0, le=1.5)
+
+
+@app.post("/agent/run")
+def agent_run(req: AgentRunRequest) -> Dict[str, Any]:
+    try:
+        return AGENT.run(
+            task=req.task,
+            chat_model=req.chat_model,
+            max_steps=req.max_steps,
+            temperature=req.temperature,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OllamaError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc

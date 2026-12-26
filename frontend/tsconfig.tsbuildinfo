@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/corpusbenchview.tsx","./src/components/playgroundview.tsx","./src/components/sidebar.tsx","./src/components/telemetryview.tsx"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/agentview.tsx","./src/components/corpusbenchview.tsx","./src/components/evalsview.tsx","./src/components/playgroundview.tsx","./src/components/ragview.tsx","./src/components/sidebar.tsx","./src/components/telemetryview.tsx"],"version":"5.9.3"}

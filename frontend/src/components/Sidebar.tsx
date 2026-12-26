@@ -1,7 +1,10 @@
 import { useId } from "react";
 import {
   Activity,
+  BookOpen,
+  Bot,
   Box,
+  ClipboardCheck,
   Database,
   Gauge,
   MessageSquare,
@@ -13,7 +16,7 @@ import {
 } from "lucide-react";
 import type { RunSummary } from "../types";
 
-export type NavTab = "playground" | "telemetry" | "corpus";
+export type NavTab = "playground" | "rag" | "evals" | "agent" | "telemetry" | "corpus";
 
 export interface ChatSession {
   id: string;
@@ -174,6 +177,36 @@ export function Sidebar({
         >
           <PenSquare size={16} />
           {!collapsed && <span>New chat</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`nav-item ${activeTab === "rag" ? "active" : ""}`}
+          onClick={() => onSelectTab("rag")}
+          title="RAG From Scratch (Ollama)"
+        >
+          <BookOpen size={16} />
+          {!collapsed && <span>RAG Docs</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`nav-item ${activeTab === "evals" ? "active" : ""}`}
+          onClick={() => onSelectTab("evals")}
+          title="50-Question RAG Evals"
+        >
+          <ClipboardCheck size={16} />
+          {!collapsed && <span>RAG Evals</span>}
+        </button>
+
+        <button
+          type="button"
+          className={`nav-item ${activeTab === "agent" ? "active" : ""}`}
+          onClick={() => onSelectTab("agent")}
+          title="Actionable AI Agent & MCP Tools"
+        >
+          <Bot size={16} />
+          {!collapsed && <span>AI Agent</span>}
         </button>
 
         <button

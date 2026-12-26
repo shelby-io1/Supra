@@ -124,3 +124,148 @@ export interface CorpusStatus {
   } | null;
   preview: string;
 }
+
+export interface OllamaStatus {
+  online: boolean;
+  base_url: string;
+  models: string[];
+  error: string | null;
+}
+
+export interface RagDocumentSummary {
+  doc_id: string;
+  source: string;
+  chunk_count: number;
+  char_count: number;
+  has_embeddings: boolean;
+  embed_model: string | null;
+}
+
+export interface RagIndexStatus {
+  document_count: number;
+  chunk_count: number;
+  has_dense_embeddings: boolean;
+  embedding_dim: number;
+  embed_model: string | null;
+  documents: RagDocumentSummary[];
+}
+
+export interface RagCitation {
+  rank: number;
+  chunk_id: string;
+  doc_id: string;
+  source: string;
+  chunk_index: number;
+  text: string;
+  score: number;
+  dense_score: number | null;
+  bm25_score: number;
+}
+
+export interface RagIngestResponse {
+  document: RagDocumentSummary;
+  warning: string | null;
+  index: RagIndexStatus;
+}
+
+export interface RagQueryResponse {
+  question: string;
+  answer: string;
+  model: string;
+  effective_mode: string;
+  retrieval_ms: number;
+  generation_ms: number;
+  tokens_per_sec: number;
+  citations: RagCitation[];
+}
+
+export interface EvalDatasetInfo {
+  total_questions: number;
+  corpus_documents: string[];
+  categories: Record<string, number>;
+}
+
+export interface EvalCategoryMetric {
+  total: number;
+  recall_at_k: number;
+  mrr: number;
+  context_keyword_recall: number;
+  answer_accuracy: number | null;
+}
+
+export interface EvalRunSummary {
+  eval_id: string;
+  timestamp: string;
+  num_questions: number;
+  top_k: number;
+  requested_mode: string;
+  effective_mode: string;
+  evaluate_generation: boolean;
+  chat_model: string | null;
+  recall_at_k: number;
+  mrr: number;
+  context_keyword_recall: number;
+  p50_retrieval_ms: number;
+  p95_retrieval_ms: number;
+  answer_accuracy: number | null;
+  citation_rate: number | null;
+  avg_generation_ms: number | null;
+  generation_errors: number;
+  elapsed_sec: number;
+  by_category: Record<string, EvalCategoryMetric>;
+}
+
+export interface EvalQuestionResult {
+  id: string;
+  category: string;
+  question: string;
+  expected_source: string;
+  matched_rank: number | null;
+  hit: boolean;
+  reciprocal_rank: number;
+  context_keyword_recall: number;
+  retrieval_ms: number;
+  top_source: string | null;
+  top_score: number;
+  answer: string | null;
+  answer_accuracy: number | null;
+  has_citation: boolean | null;
+  generation_ms: number | null;
+}
+
+export interface EvalRunResponse {
+  summary: EvalRunSummary;
+  results: EvalQuestionResult[];
+}
+
+export interface McpToolDef {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}
+
+export interface McpToolsResponse {
+  server: string;
+  protocol_version: string;
+  stdio_command: string;
+  tools: McpToolDef[];
+}
+
+export interface AgentTraceStep {
+  step: number;
+  thought: string;
+  tool: string | null;
+  arguments: Record<string, unknown> | null;
+  ok: boolean;
+  observation: string;
+  duration_ms: number;
+}
+
+export interface AgentRunResponse {
+  task: string;
+  final_answer: string;
+  model: string;
+  steps_taken: number;
+  total_ms: number;
+  trace: AgentTraceStep[];
+}

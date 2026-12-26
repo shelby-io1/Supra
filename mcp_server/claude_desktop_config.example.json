@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "supra": {
+      "command": "python",
+      "args": ["-m", "mcp_server.server"],
+      "cwd": "C:\\Users\\Shahid Zahoor Khan\\Downloads\\OpenCode\\Supra",
+      "env": {
+        "OLLAMA_BASE_URL": "http://127.0.0.1:11434"
+      }
+    }
+  }
+}

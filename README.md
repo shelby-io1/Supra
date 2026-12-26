@@ -15,9 +15,11 @@
 
 ## Recent Updates
 
-- **New Ice-Blue Supra Brand Identity:** Added a custom frosted-crystal diamond shield logo featuring a chrome-white **S**, glowing ice-cyan smile, and frost sparkle across the sidebar, assistant replies, and browser tab favicon (`frontend/public/favicon.svg`).
-- **One-Click Windows Launcher (`run.bat`):** Prepares the dataset if missing, starts both the FastAPI backend (`127.0.0.1:8000`) and Vite frontend (`localhost:5173`), and opens Supra Studio automatically.
-- **Dark-Mode Studio Polish:** Added interactive sampling controls, local session history, checkpoint switcher, and live backend health status indicators.
+- **RAG From Scratch (`backend/rag/` + RAG Docs Tab):** Pure Python + NumPy cosine-similarity vector store and BM25 hybrid retriever (zero LangChain/LlamaIndex), PDF/TXT/MD upload, and grounded local Ollama answers with inline `[1]` citations.
+- **50-Question RAG Evals (`backend/evals/` + RAG Evals Tab):** Built-in 5-domain Computer Science corpus + 50-question golden test suite scoring **Recall@k**, **MRR**, **Context Keyword Coverage**, **p50/p95 Latency**, and optional Ollama **Answer Accuracy** with persisted run history.
+- **Custom MCP Server (`mcp_server/`):** Spec-compliant JSON-RPC 2.0 Model Context Protocol server over `stdio` (`python -m mcp_server.server`) exposing 8 sandboxed tools (`rag_*`, `repo_*`, `github_*`) for Supra, Claude Desktop, or Cursor.
+- **Actionable AI Agent (`backend/agent/` + AI Agent Tab):** Multi-step ReAct tool-calling agent powered by local Ollama + Supra's MCP tools that reads GitHub issues, inspects repo files, runs RAG evals, and proposes concrete fixes with full step-by-step traces.
+- **Ice-Blue Supra Brand Identity & Launcher:** Custom frosted-crystal diamond **S + smile** SVG logo & favicon (`frontend/public/favicon.svg`) plus one-click Windows launcher (`run.bat`).
 
 ---
 

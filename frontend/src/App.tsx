@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Cpu, Gauge, RefreshCw, Sparkles } from "lucide-react";
 import { api } from "./api";
+import { AgentView } from "./components/AgentView";
 import { CorpusBenchView } from "./components/CorpusBenchView";
+import { EvalsView } from "./components/EvalsView";
 import { PlaygroundView, type ChatTurn } from "./components/PlaygroundView";
+import { RagView } from "./components/RagView";
 import { Sidebar, type ChatSession, type NavTab } from "./components/Sidebar";
 import { TelemetryView } from "./components/TelemetryView";
 import type { CorpusStatus, HealthStatus, RunSummary } from "./types";
@@ -182,6 +185,30 @@ export default function App() {
             onGoToCorpus={() => setActiveTab("corpus")}
             onGoToTelemetry={() => setActiveTab("telemetry")}
           />
+        )}
+
+        {activeTab === "rag" && (
+          <div className="view-scroll">
+            <div className="view-container">
+              <RagView />
+            </div>
+          </div>
+        )}
+
+        {activeTab === "evals" && (
+          <div className="view-scroll">
+            <div className="view-container">
+              <EvalsView />
+            </div>
+          </div>
+        )}
+
+        {activeTab === "agent" && (
+          <div className="view-scroll">
+            <div className="view-container">
+              <AgentView />
+            </div>
+          </div>
         )}
 
         {activeTab === "telemetry" && (
