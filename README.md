@@ -4,6 +4,23 @@
 
 ---
 
+## Uses of Supra
+
+- **Learn & Experiment with LLM Internals:** Inspect and modify a clean, readable PyTorch Transformer implementation—including causal self-attention, pre-norm residual blocks, weight tying, tokenization, and KV-caching.
+- **Train Custom Small Language Models Locally:** Ingest your own `.txt` or `.pdf` corpora (such as Tiny Shakespeare or custom domain text), tokenize at the character or GPT-2 BPE level, and train checkpoints on CPU or GPU.
+- **Interactive Generation & Sampling Tuning:** Chat with trained checkpoints in Supra Studio's **Playground** while adjusting `temperature`, `top_k`, `max_tokens`, and toggling KV-cache live.
+- **Monitor Training & Benchmark Inference:** Track train/validation loss and perplexity curves in **Telemetry**, and measure real-time KV-cache latency and throughput (`tok/s`) speedups in **Corpus & Bench**.
+
+---
+
+## Recent Updates
+
+- **New Ice-Blue Supra Brand Identity:** Added a custom frosted-crystal diamond shield logo featuring a chrome-white **S**, glowing ice-cyan smile, and frost sparkle across the sidebar, assistant replies, and browser tab favicon (`frontend/public/favicon.svg`).
+- **One-Click Windows Launcher (`run.bat`):** Prepares the dataset if missing, starts both the FastAPI backend (`127.0.0.1:8000`) and Vite frontend (`localhost:5173`), and opens Supra Studio automatically.
+- **Dark-Mode Studio Polish:** Added interactive sampling controls, local session history, checkpoint switcher, and live backend health status indicators.
+
+---
+
 ## Repository Structure
 
 ```text
@@ -22,7 +39,8 @@ Supra/
 │   └── test_shapes_and_mask.py# Unit tests: shapes, causal invariance, step-0 ln(V) loss, 1-batch overfit, KV equivalence
 ├── backend/
 │   └── app.py                 # FastAPI server (/health, /runs, /runs/{id}/metrics, /generate, /benchmark, /corpus/*)
-├── frontend/                  # Dark-mode React + Vite + TypeScript studio
+├── frontend/                  # Dark-mode React + Vite + TypeScript studio (with custom ice-blue SVG logo & favicon)
+├── run.bat                    # One-click Windows launcher (prepares data, starts backend + frontend, opens browser)
 ├── requirements.txt
 └── pyproject.toml
 ```
@@ -117,7 +135,15 @@ python train.py --preset baseline --max-steps 3000 --batch-size 64 --eval-interv
 python sample.py --ckpt runs/debug-v1/best.pt --prompt "ROMEO:`n" --max-tokens 200 --temperature 0.8 --top-k 40 --benchmark-kv
 ```
 
-### Start the FastAPI Backend
+### One-Click Launch (Windows)
+
+```bat
+run.bat
+```
+
+Starts both the FastAPI backend (`http://127.0.0.1:8000`) and React + Vite Studio (`http://localhost:5173`) and opens your browser automatically.
+
+### Start the FastAPI Backend (Manual)
 
 ```bash
 uvicorn backend.app:app --reload --host 127.0.0.1 --port 8000
